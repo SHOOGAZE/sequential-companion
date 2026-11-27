@@ -83,7 +83,9 @@ button,select,input{font:inherit;color:inherit}
 .mark{flex:none;display:flex;align-items:center;color:var(--ink)}
 .mark svg{display:block;width:46px;height:auto}
 .wm{display:flex;min-width:0;color:var(--ink)}
-.wm .nm{display:block;height:28px;width:auto}
+.wm .nm{display:block;height:22px;width:auto}
+@media (max-width:389px){.wm .nm{height:20px}}
+@media (max-width:359px){.wm .nm{height:18px}}
 .lamp{width:10px;height:10px;border-radius:50%;background:var(--lamp-off);box-shadow:inset 0 0 0 1px rgba(0,0,0,.25);transition:background .08s,box-shadow .08s}
 .lamp.on{background:var(--lamp);box-shadow:0 0 0 1px rgba(0,0,0,.2),0 0 10px 2px color-mix(in srgb,var(--lamp) 60%,transparent)}
 .counter{font:500 13px/1 var(--f-mono);background:var(--screen);color:var(--screen-ink);padding:6px 7px;border-radius:2px;letter-spacing:.12em}
@@ -221,7 +223,6 @@ input[type=range]::-moz-range-thumb{width:16px;height:28px;border:1px solid var(
   .dial .dl{font-size:7.5px;letter-spacing:-.02em}
   .tools{gap:4px}
   .mark svg{width:38px}
-  .wm .nm{height:23px}
 }
 
 /* ===== header, counter window, wide layouts, boot screen ===== */
@@ -439,7 +440,7 @@ html:not([lang=ru]):not([lang=en]) .key{letter-spacing:.03em;font-size:11.5px;pa
 .sv-a .key:last-child{grid-column:1/-1}
 .sv-x{font-family:var(--f-mono);white-space:pre}
 #sndBtn{width:auto;padding:0 10px;gap:7px;font:600 11px/1 var(--f-mono);letter-spacing:.08em;text-transform:uppercase}
-@media (max-width:420px){#sndBtn span{display:none}#sndBtn{width:36px;padding:0}}
+@media (max-width:519px){#sndBtn span{display:none}#sndBtn{width:36px;padding:0}}
 @media print{
   @page{margin:12mm}
   html,body{background:#fff!important}
@@ -536,7 +537,7 @@ html:not([lang=ru]):not([lang=en]) .key{letter-spacing:.03em;font-size:11.5px;pa
 @media (min-width:1500px){.device{max-width:1320px}}
 @media (hover:hover){.pc:hover{box-shadow:inset 0 0 0 2px var(--ink)}.tk:hover b{filter:brightness(1.06)}}
 @media (min-width:900px){#boot .bt-mx .bt-grid{max-width:min(100%,calc(34vh*1.9));margin:0 auto}}
-@media (min-width:700px) and (min-height:700px){.bt{zoom:1.1}}
+@media (min-width:700px) and (min-height:700px){.bt{zoom:1.1}.bt-brand .m{width:48px}.bt-brand .n{height:28.4px}}
 .kbd{display:none}@media (hover:hover) and (min-width:900px){.kbd{display:block}}
 
 /* ===== boot: the app prints the pattern card ===== */
@@ -583,7 +584,6 @@ html:not([lang=ru]):not([lang=en]) .key{letter-spacing:.03em;font-size:11.5px;pa
   .sec{break-inside:avoid}
   .sheet::after{content:"SEQUENTIAL COMPANION";display:block;padding:8px 16px;font:400 9px/1 "IBM Plex Mono",monospace;letter-spacing:.14em;border-top:1px solid #000}
 }
-.wm .nm{height:18.5px!important;width:auto}
 .lkrow{margin:12px 0 2px!important;letter-spacing:.12em}.lkrow a{color:var(--ink);text-decoration:none;border-bottom:1px solid var(--line);padding-bottom:1px}.lkrow b{color:var(--ink2);font-weight:600}
 </style>
 </head>

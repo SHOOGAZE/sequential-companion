@@ -16,6 +16,8 @@ It does not play sounds from the patterns and it is not a sequencer. It makes a 
 - **Seed codes**: every card has a code like `DT2-CIKM5C`. Paste it on any device to get the same pattern back; −1 / +1 step through neighbours, Mutate nudges the card
 - **Track locks**: pin a track (kick, snare, hats...) and it survives Roll and Mutate
 - **Pattern card**: 8 tracks × 16 steps with ghost / normal / accent levels, trig conditions and parameter-lock markers, per-track counts and a plain-text version to copy
+- **Mood**: the generator has five moods on top of any genre: **Tight** (clean, no ghosts, straight timing), **Dusty** (lazy swing, ghost notes, late snares), **Broken** (conditions, p-locks, shifted hits), **Hypnotic** (sparse, polymetric track lengths) and **Push** (driving off-beat hats, accented kick). The mood is part of the seed code (`DT2-9HDROE-D`), so a shared code reproduces the same card.
+- **Library vs. generator**: the library is a shelf of 164 hand-built reference presets (cards are numbered by preset); the generator builds new patterns with a seed code. **Mutate in generator** takes any library preset and bends it into a new, reproducible variation.
 - **Share and print**: every card exports as a **PNG picture** (on a phone it opens the system Share sheet, so it goes straight to Telegram, Messages or AirDrop; on a desktop it downloads) and prints as a clean **one-page A4 card**. Variation tabs and folded sections are left out of the print. MIDI and copy-as-text are there too
 - **Saved**: keep cards on the device and reload them later
 - **Fidget**: triple-tap the logo for a step-pad toy with 16 trig keys, nothing else
@@ -35,9 +37,13 @@ Keys: `1` `2` `3` switch Library / Generator / Saved, `G` or `Space` generate, `
 |---|---|---|---|
 | ![](screenshots/05-variations.png) | ![](screenshots/06-groove-midi.png) | ![](screenshots/07-dark-library.png) | ![](screenshots/08-saved.png) |
 
-**Fidget**
+| Fidget |
+|---|
+| ![](screenshots/09-fidget.png) |
 
-<img src="screenshots/09-fidget.png" width="220">
+**Moods in the generator**
+
+<img src="screenshots/14-mood.png" width="360">
 
 **Share as a picture and print on A4**
 
@@ -60,8 +66,6 @@ Open `index.html` in a browser. No build step. For GitHub Pages: Settings → Pa
 **Install on iPhone:** open the site in Safari → Share → Add to Home Screen. It then runs full-screen and offline. Keep `manifest.webmanifest`, `sw.js` and the `icons/` folder next to `index.html`.
 
 ## Companion project
-
-**[Patch Companion](https://github.com/SHOOGAZE/patch-companion)** ([live](https://shoogaze.github.io/patch-companion/)) is the third app of the family: patch cards for 50 hardware synths, knob positions 0–10, by sound type and mood. The footer links all three and carries genre along.
 
 [Producer Companion](https://github.com/SHOOGAZE/producer-companion) ([live](https://shoogaze.github.io/producer-companion/)) turns genre, tempo and mood into a track concept, names and album ideas. Use it to decide what the track is, then come here for the drum pattern to start it.
 

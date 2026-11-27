@@ -690,8 +690,7 @@ html:not([lang=ru]):not([lang=en]) .langmenu .key{font-size:13px;padding-left:10
   .sec{break-inside:avoid}
   .sheet::after{content:"SEQUENTIAL COMPANION";display:block;padding:8px 16px;font:400 9px/1 "IBM Plex Mono",monospace;letter-spacing:.14em;border-top:1px solid #000}
 }
-.wm .nm{height:22px!important;width:auto}
-.lkrow{margin:12px 0 2px!important;letter-spacing:.12em}.lkrow a{color:var(--ink);text-decoration:none;border-bottom:1px solid var(--line);padding-bottom:1px}.lkrow b{color:var(--ink2);font-weight:600}
+.wm .nm{height:18.5px!important;width:auto}
 </style>
 </head>
 <body>
@@ -774,12 +773,16 @@ html:not([lang=ru]):not([lang=en]) .langmenu .key{font-size:13px;padding-left:10
           <div class="grid3" id="ggen"></div>
         </div>
         <div class="grp">
+          <div class="cap"><span data-t="c_mood"></span><em id="moN">—</em></div>
+          <div class="grid3" id="moods"></div>
+        </div>
+        <div class="grp">
           <div class="cap"><span data-t="c_params"></span></div>
           <div class="sliders" id="sliders"></div>
         </div>
         <div class="grp">
           <div class="cap"><span data-t="c_seed"></span></div>
-          <div class="lcd seedlcd"><input class="seedin" id="seed" spellcheck="false" autocapitalize="characters" autocomplete="off" aria-label="Seed code" maxlength="10"></div>
+          <div class="lcd seedlcd"><input class="seedin" id="seed" spellcheck="false" autocapitalize="characters" autocomplete="off" aria-label="Seed code" maxlength="14"></div>
           <div class="grid4">
             <button class="key" data-a="seed-" aria-label="-1">−1</button>
             <button class="key" data-a="seed+" aria-label="+1">+1</button>
@@ -793,7 +796,6 @@ html:not([lang=ru]):not([lang=en]) .langmenu .key{font-size:13px;padding-left:10
       <div class="out" id="genOut"></div>
     </section>
   </main>
-  <p class="foot lkrow" id="lkRow"></p>
   <p class="foot" data-t="foot"></p>
   <p class="foot kbd" data-t="hint_keys"></p>
 </div>
@@ -1119,6 +1121,42 @@ function fromLib(p,i){
   (p.x.p||[]).forEach(([t,s,n,v])=>{tracks[t].steps[s].p={n,v}});
   return finish({name:p.n,genre:p.g,bpm:p.bpm,sw:p.sw,id:'LIB-'+String(LIB.indexOf(p)+1).padStart(2,'0'),tracks},p.x.l,p.n);
 }
+
+const MOODS=['TIGHT','DUSTY','BROKEN','HYPNOTIC','PUSH'];
+function applyMood(tracks,G,mood,seed,sw){
+  const r=mulberry32((seed^0xA5A5)>>>0),rnd=n=>Math.floor(r()*n);
+  const T=tracks.map(t=>t.steps),empty=(ti,s)=>!T[ti][s].v;
+  const put=(ti,s,v)=>{if(empty(ti,s))T[ti][s]={v,c:'',p:null}};
+  const del=(ti,s)=>{T[ti][s]={v:0,c:'',p:null}};
+  const mt=Array(8).fill(0);let len=null;
+  if(mood==='TIGHT'){
+    sw=Math.min(sw,52);
+    T.forEach(st=>st.forEach((x,i)=>{if(x.v&&x.v<80)st[i]={v:0,c:'',p:null};else if(x.v){x.c='';x.p=null}}));
+  }else if(mood==='DUSTY'){
+    sw=Math.min(62,sw+6);
+    for(let k=0;k<4;k++){const ti=[1,3,5,2][k%4],s=1+2*rnd(8);put(ti,s,54)}
+    T.forEach((st,ti)=>{if(ti&&ti<6)st.forEach(x=>{if(x.v>=118&&r()<.5)x.v=92})});
+    mt[1]=5;mt[2]=5;mt[5]=3;mt[3]=-1;
+  }else if(mood==='BROKEN'){
+    sw=50+rnd(9);
+    for(let k=0;k<4;k++){const ti=[3,5,7][rnd(3)];put(ti,rnd(16),54+rnd(40))}
+    for(let k=0;k<3;k++){const ti=[3,4,5,7][rnd(4)],s=rnd(16);if(!(ti===0&&s===0))del(ti,s)}
+    let n=0;T.forEach((st,ti)=>{if(ti>=3&&ti!==6)st.forEach(x=>{if(x.v&&x.v<100&&n<5&&r()<.35){x.c=CONDS[rnd(CONDS.length)];n++}})});
+    for(let k=0;k<3;k++){const ti=[3,5,6,7][rnd(4)],s=rnd(16),x=T[ti][s];if(x.v)x.p={n:PL[ti][rnd(2)],v:rnd(128)}}
+    [3,4,5,7].forEach(ti=>{mt[ti]=Math.round((r()-.5)*10)});
+  }else if(mood==='HYPNOTIC'){
+    sw=Math.min(sw,54);
+    T.forEach((st,ti)=>{if(ti!==0&&ti!==6)st.forEach((x,i)=>{if(x.v&&(x.v<80||(x.v<118&&r()<.35)))st[i]={v:0,c:'',p:null}})});
+    len={3:15,5:12,7:5};
+  }else if(mood==='PUSH'){
+    sw=Math.min(sw,50);
+    [2,6,10,14].forEach(s=>{put(3,s,s%8===2?118:92)});
+    [0,4,8,12].forEach(s=>{if(T[0][s].v)T[0][s].v=118;else put(0,s,118)});
+    put(1,15,54);put(5,7,92);put(6,3,92);put(6,11,92);
+    mt[0]=-1;mt[3]=-2;
+  }
+  return{sw,mt,len};
+}
 function gen(genre,seed,o,locked,cur){
   const G=DNA[genre],r=mulberry32(seed);
   const bpm=Math.round(G.bpm[0]+r()*(G.bpm[1]-G.bpm[0]));
@@ -1155,7 +1193,11 @@ function gen(genre,seed,o,locked,cur){
     if(st.v)st.p={n:PL[ti][pi],v:val};
   }
   if(cur)locked.forEach((l,ti)=>{if(l)tracks[ti]=JSON.parse(JSON.stringify((cur.vars?cur.vars.A:cur.tracks)[ti]))});
-  return finish({name,genre,bpm,sw,id:code(seed),tracks},(o.chaos>=4&&G.len)||null,String(seed));
+  let lm=(o.chaos>=4&&G.len)||null,mm=null,swF=sw;
+  if(o.mood){mm=applyMood(tracks,G,o.mood,seed,sw);swF=mm.sw;if(mm.len)lm=Object.assign({},lm||{},mm.len)}
+  const pat=finish({name,genre,bpm,sw:swF,id:code(seed),tracks},lm,String(seed)+(o.mood||''));
+  if(mm){pat.mood=o.mood;pat.mt=pat.mt.map((v,i)=>o.mood==='TIGHT'?0:v+mm.mt[i]);if(o.mood==='HYPNOTIC')pat.mt=pat.mt.map((v,i)=>i?Math.round(v/2):0)}
+  return pat;
 }
 function mutate(pat,locked,seed){
   const r=mulberry32(seed),G=DNA[pat.genre]||DNA.TECHNO;
@@ -1223,13 +1265,13 @@ ru:{
  note_gen:'Кнопка с названием трека закрепляет его: он остаётся при крутке, мутации и ручках. Код сида даёт ту же карточку на любом устройстве.',
  s_pattern:'Паттерн',s_tracks:'Треки',s_cond:'Условия трига',s_pl:'Параметры P-lock',s_text:'Текстовая карточка',none:'нет',
  lg_g:'Тихий',lg_n:'Обычный',lg_a:'Акцент',lg_c:'условие',lg_p:'P-lock',
- a_copy:'Копировать',a_png:'PNG · поделиться',a_print:'Печать · A4',a_save:'Сохранить',card_no:'Карточка №',steps:'шагов',
+ a_copy:'Копировать',a_png:'PNG · поделиться',a_print:'Печать · A4',a_save:'Сохранить',card_no:'Карточка №',c_mood:'Настроение',mo_none:'Нейтрально',mo_TIGHT:'Чётко',mo_DUSTY:'Пыльно',mo_BROKEN:'Сломанно',mo_HYPNOTIC:'Гипноз',mo_PUSH:'Напор',lib_tag:'Пресет',a_tomut:'Мутировать в генераторе',steps:'шагов',
  st_trigs:'Триггеры',st_dens:'Плотность',
  sv_title:'Записи',sv_empty:'Пока пусто. Нажмите «Сохранить» под карточкой.',sv_load:'Открыть',sv_copy:'Копировать',sv_del:'Удалить',sv_clr_q:'Удалить все записи?',
  ok_copy:'Скопировано',ok_save:'Сохранено',fail_copy:'Не удалось',ok_png:'PNG готов',bad_seed:'Неверный код',
  snd_on:'Звук включён',snd_off:'Звук выключен',snd_s_on:'Звук вкл',snd_s_off:'Звук выкл',
  theme_t:'Тема',sk_auto:'авто',sk_white:'белая',sk_grey:'серая',sk_dark:'тёмная',
- foot:'Значения — отправная точка. Решают ваши уши.',hint_keys:'Клавиши: 1–3 модули · G или пробел крутить · ←→ пресеты/сид · A B F вариации · S сохранить · E MIDI · C текст · M звук',
+ foot:'Sequential Companion',hint_keys:'Клавиши: 1–3 модули · G или пробел крутить · ←→ пресеты/сид · A B F вариации · S сохранить · E MIDI · C текст · M звук',
  lock_on:'Закреплён',lock_off:'Закрепить',fold_show:'показать',fold_hide:'скрыть',
  tg_key:'Тон',s_var:'Вариация',s_feel:'Грув: микротайминг',mt:'сдвиг',len:'длина',a_midi:'Скачать MIDI (A A B FILL)',ok_midi:'MIDI сохранён',
  fid_hint:'тап — шаг · кнопки — ряд',fid_close:'Закрыть',fk_run:'Ход',fk_rnd:'Случайно',fk_inv:'Инверс',fk_clr:'Сброс',
@@ -1245,13 +1287,13 @@ en:{
  note_gen:'The track-name key pins that track: it survives Roll, Mutate and the knobs. A seed code gives the same card on any device.',
  s_pattern:'Pattern',s_tracks:'Tracks',s_cond:'Trig conditions',s_pl:'Parameter locks',s_text:'Text card',none:'none',
  lg_g:'Ghost',lg_n:'Normal',lg_a:'Accent',lg_c:'condition',lg_p:'P-lock',
- a_copy:'Copy text',a_png:'PNG · share',a_print:'Print · A4',a_save:'Save',card_no:'Card No.',steps:'steps',
+ a_copy:'Copy text',a_png:'PNG · share',a_print:'Print · A4',a_save:'Save',card_no:'Card No.',c_mood:'Mood',mo_none:'Neutral',mo_TIGHT:'Tight',mo_DUSTY:'Dusty',mo_BROKEN:'Broken',mo_HYPNOTIC:'Hypnotic',mo_PUSH:'Push',lib_tag:'Preset',a_tomut:'Mutate in generator',steps:'steps',
  st_trigs:'Trigs',st_dens:'Density',
  sv_title:'Saved',sv_empty:'Nothing here yet. Press Save under a card.',sv_load:'Load',sv_copy:'Copy',sv_del:'Delete',sv_clr_q:'Delete all saved cards?',
  ok_copy:'Copied',ok_save:'Saved',fail_copy:'Failed',ok_png:'PNG ready',bad_seed:'Bad code',
  snd_on:'Sound on',snd_off:'Sound off',snd_s_on:'Sound on',snd_s_off:'Sound off',
  theme_t:'Theme',sk_auto:'auto',sk_white:'white',sk_grey:'grey',sk_dark:'dark',
- foot:'Pattern values are starting points. Your ears decide.',hint_keys:'Keys: 1–3 modules · G or Space roll · ←→ presets/seed · A B F variations · S save · E MIDI · C copy · M sound',
+ foot:'Sequential Companion',hint_keys:'Keys: 1–3 modules · G or Space roll · ←→ presets/seed · A B F variations · S save · E MIDI · C copy · M sound',
  lock_on:'Pinned',lock_off:'Pin',fold_show:'show',fold_hide:'hide',
  tg_key:'Key',s_var:'Variation',s_feel:'Groove: micro-timing',mt:'shift',len:'length',a_midi:'Download MIDI (A A B FILL)',ok_midi:'MIDI saved',
  fid_hint:'tap = step · keys = row',fid_close:'Close',fk_run:'Run',fk_rnd:'Random',fk_inv:'Invert',fk_clr:'Clear',
@@ -1263,21 +1305,22 @@ const t=k=>(TX[LANG][k]!=null?TX[LANG][k]:(TX.en[k]!=null?TX.en[k]:k));
 
 /* ---------- state ---------- */
 const MAXSEED=60466176;
-const mkCode=(gi,seed)=>'DT2-'+gi.toString(36).toUpperCase()+seed.toString(36).toUpperCase().padStart(5,'0');
-function parseCode(s){const m=String(s).trim().match(/^(?:DT2-)?([0-9A-Z])([0-9A-Z]{1,5})$/i);if(!m)return null;
-  const gi=parseInt(m[1],36),seed=parseInt(m[2],36);return gi<GENRES.length&&isFinite(seed)?{gi,seed}:null;}
-const state={mode:'lib',chip:'ALL',li:0,genre:'ANY',seed:1,opts:{density:6,chaos:3,conds:3,plocks:3},locked:Array(8).fill(false),pat:null,count:0,fold:{trk:true,txt:false,feel:false}};
-try{const j=JSON.parse(localStorage.getItem('sc-state')||'null');if(j){['mode','chip','li','genre','seed'].forEach(k=>{if(j[k]!=null)state[k]=j[k]});Object.assign(state.opts,j.opts||{});state.count=j.count|0;}}catch(e){}
+const MC={TIGHT:'T',DUSTY:'D',BROKEN:'B',HYPNOTIC:'H',PUSH:'P'};
+const mkCode=(gi,seed,m)=>{m=m===undefined?state.mood:m;return 'DT2-'+gi.toString(36).toUpperCase()+seed.toString(36).toUpperCase().padStart(5,'0')+(m&&MC[m]?'-'+MC[m]:'');};
+function parseCode(s){const m=String(s).trim().match(/^(?:DT2-)?([0-9A-Z])([0-9A-Z]{1,5})(?:-([TDBHP]))?$/i);if(!m)return null;
+  const gi=parseInt(m[1],36),seed=parseInt(m[2],36),mood=m[3]?Object.keys(MC).find(k=>MC[k]===m[3].toUpperCase()):null;return gi<GENRES.length&&isFinite(seed)?{gi,seed,mood}:null;}
+const state={mood:null,mode:'lib',chip:'ALL',li:0,genre:'ANY',seed:1,opts:{density:6,chaos:3,conds:3,plocks:3},locked:Array(8).fill(false),pat:null,count:0,fold:{trk:true,txt:false,feel:false}};
+try{const j=JSON.parse(localStorage.getItem('sc-state')||'null');if(j){['mode','chip','li','genre','seed'].forEach(k=>{if(j[k]!=null)state[k]=j[k]});Object.assign(state.opts,j.opts||{});if(j.mood&&['TIGHT','DUSTY','BROKEN','HYPNOTIC','PUSH'].includes(j.mood))state.mood=j.mood;state.count=j.count|0;}}catch(e){}
 if(state.mode!=='gen')state.mode='lib';
 if(state.chip!=='ALL'&&!DNA[state.chip])state.chip='ALL';
 if(state.genre!=='ANY'&&!DNA[state.genre])state.genre='ANY';
 state.seed=Math.min(MAXSEED-1,Math.max(0,state.seed|0));
-const store=()=>{try{localStorage.setItem('sc-state',JSON.stringify({mode:state.mode,chip:state.chip,li:state.li,genre:state.genre,seed:state.seed,opts:state.opts,count:state.count}))}catch(e){}};
+const store=()=>{try{localStorage.setItem('sc-state',JSON.stringify({mode:state.mode,chip:state.chip,li:state.li,genre:state.genre,seed:state.seed,opts:state.opts,mood:state.mood,count:state.count}))}catch(e){}};
 const libList=()=>state.chip==='ALL'?LIB:LIB.filter(p=>p.g===state.chip);
 const out=()=>$(state.mode==='lib'?'#libOut':'#genOut');
 function curGi(){return state.genre==='ANY'?Math.floor(mulberry32(state.seed^0x51ed)()*GENRES.length):GENRES.indexOf(state.genre)}
 function loadLib(){const l=libList();if(!l.length)return;state.li=((state.li%l.length)+l.length)%l.length;state.pat=fromLib(l[state.li]);}
-function regen(){const gi=curGi();state.pat=gen(GENRES[gi],state.seed,state.opts,state.locked,state.pat);state.pat.id=mkCode(gi,state.seed);}
+function regen(){const gi=curGi();state.pat=gen(GENRES[gi],state.seed,Object.assign({},state.opts,{mood:state.mood}),state.locked,state.pat);state.pat.id=mkCode(gi,state.seed);}
 const counterEl=()=>{const c=$('#counter');c.textContent=pad(state.count,4);c.classList.remove('tk');void c.offsetWidth;if(state.count)c.classList.add('tk');};
 function newCard(){state.count++;counterEl();state.cardNo=state.count;renderSheet(true);syncUI();store();}
 
@@ -1549,10 +1592,10 @@ function sheetHTML(p,anim){
   const fold=(k,label,body)=>`<div class="sec"><button class="cap capb" data-a="fold" data-v="${k}" aria-expanded="${state.fold[k]}"><span>${label}</span><i>${IC.chev}</i></button><div class="fb"${state.fold[k]?'':' hidden'}>${body}</div></div>`;
   return `<div class="sheet in${anim?' wr':''}">
   <div class="sheet-h">
-    <div class="id"><span>${t('card_no')} ${pad(state.cardNo||state.count,4)} · ${esc(p.id)}</span><span>${esc(p.genre)}</span></div>
+    <div class="id"><span>${state.mode==='lib'?t('lib_tag')+' '+pad(state.li+1,2)+'/'+pad(libList().length,2):t('card_no')+' '+pad(state.cardNo||state.count,4)+' · '+esc(p.id)}</span><span>${esc(p.genre)}</span></div>
     <h2>${esc(p.name)}</h2>
     <div class="sub">${p.bpm} BPM · SWING ${p.sw}% · ${t('st_trigs')} ${a.tot}/128 · ${t('st_dens')} ${a.dens}%</div>
-    <div class="tags"><span class="tag">${t('tg_key')} ${esc(String(p.key||'').toUpperCase())}</span><span class="tag">16 ${t('steps')}</span><span class="tag">Digitakt 2</span><span class="tag">${a.cl.length} cond</span><span class="tag">${a.pl.length} P-lock</span></div>
+    <div class="tags">${p.mood?`<span class="tag mo">${t('mo_'+p.mood)}</span>`:''}<span class="tag">${t('tg_key')} ${esc(String(p.key||'').toUpperCase())}</span><span class="tag">16 ${t('steps')}</span><span class="tag">Digitakt 2</span><span class="tag">${a.cl.length} cond</span><span class="tag">${a.pl.length} P-lock</span></div>
   </div>
   <div class="sec"><div class="cap"><span>${t('s_pattern')}</span><em>${p.var||'A'}</em></div>
     <div class="vt" role="group" aria-label="${t('s_var')}">${['A','B','FILL'].map(v=>`<button class="key" data-a="var" data-v="${v}" aria-pressed="${(p.var||'A')===v}"><span>${v}</span></button>`).join('')}</div>
@@ -1570,6 +1613,7 @@ function sheetHTML(p,anim){
     <button class="key" data-a="print">${IC.print}<span>${t('a_print')}</span></button>
     <button class="key" data-a="save">${IC.save}<span>${t('a_save')}</span></button>
     <button class="key wide" data-a="midi">${IC.midi}<span>${t('a_midi')}</span></button>
+    ${state.mode==='lib'?`<button class="key wide go2" data-a="tomut"><b aria-hidden="true">→</b><span>${t('a_tomut')}</span></button>`:''}
   </div></div>`;
 }
 function renderSheet(anim){const o=out();if(o&&state.pat)o.innerHTML=sheetHTML(state.pat,!!anim&&!RM);}
@@ -1580,6 +1624,7 @@ function sliderRow(k){return `<div class="sl"><div class="cap"><span>${t('p_'+k)
 function buildUI(){
   $('#chips').innerHTML=['ALL',...GENRES].map(g=>`<button class="key" data-a="chip" data-v="${g}" aria-pressed="false">${g==='ALL'?t('all'):g}</button>`).join('');
   $('#ggen').innerHTML=['ANY',...GENRES].map(g=>`<button class="key" data-a="ggenre" data-v="${g}" aria-pressed="false">${g==='ANY'?t('any'):g}</button>`).join('');
+  $('#moods').innerHTML=[null,...Object.keys(MC)].map(m=>`<button class="key" data-a="mood" data-v="${m||''}" aria-pressed="false">${m?t('mo_'+m):t('mo_none')}</button>`).join('');
   $('#sliders').innerHTML=['density','chaos','conds','plocks'].map(sliderRow).join('');
 }
 function applyStatic(){
@@ -1595,6 +1640,7 @@ function syncUI(){
   const l=libList(),p=l[state.li%Math.max(1,l.length)];
   $('#chipN').textContent=l.length;$('#liN').textContent=pad(state.li+1)+'/'+pad(l.length);$('#liBig').textContent=pad(state.li+1);
   if(p){$('#liBpm').textContent=p.bpm;$('#liSide').innerHTML=esc(p.g)+'<br>'+esc(p.n)+'<br>SWING '+p.sw+'%';}
+  $$('[data-a=mood]').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.v||null)===state.mood)));$('#moN').textContent=state.mood?t('mo_'+state.mood):t('mo_none');
   $('#gN').textContent=state.genre==='ANY'?t('any'):state.genre;
   ['density','chaos','conds','plocks'].forEach(k=>{const r=$('#r_'+k);if(r){r.value=state.opts[k];$('#v_'+k).textContent=state.opts[k];}});
   const sd=$('#seed');if(sd&&document.activeElement!==sd&&state.pat)sd.value=mkCode(curGi(),state.seed);
@@ -1613,13 +1659,13 @@ function applySkin(sk,notify){
 
 /* ---------- modes ---------- */
 const POS={lib:16.67,gen:50,sav:83.33};
-function show(m){
+function show(m,keep){
   state.mode=m;
   $('#p-lib').hidden=m!=='lib';$('#p-gen').hidden=m!=='gen';
   $$('.bar [data-a=mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===m)));
   $$('.dial .dl').forEach(l=>l.classList.toggle('on',l.dataset.m===m));
   $('#dial').style.setProperty('--pos',POS[m]+'%');
-  if(m==='lib')loadLib();else{if(!state.pat||state.pat.id.startsWith('LIB'))regen();else regen();}
+  if(m==='lib')loadLib();else if(!keep)regen();
   if(m==='gen'){const gi=curGi();state.pat.id=mkCode(gi,state.seed);}
   state.cardNo=state.count;
   $(m==='lib'?'#genOut':'#libOut').innerHTML='';
@@ -1714,11 +1760,14 @@ const ACT={
   skin:()=>applySkin(SKINS[(SKINS.indexOf(skin)+1)%SKINS.length],true),
   lang:()=>{LANG=LANG==='ru'?'en':'ru';try{localStorage.setItem('sc-lang',LANG);}catch(e){}buildUI();applyStatic();syncUI();renderSheet();if(!$('#sv').hidden)svDraw();},
   mode:b=>show(b.dataset.v),
+  tomut:()=>{const p=JSON.parse(JSON.stringify(state.pat));state.mood=null;state.genre=GENRES.includes(p.genre)?p.genre:'ANY';state.seed=Math.floor(Math.random()*MAXSEED);state.locked=Array(8).fill(false);
+    state.pat=mutate(ensurePat(p),state.locked,state.seed);state.count++;counterEl();show('gen',true);},
   saved:()=>openSv(),
   chip:b=>{state.chip=b.dataset.v;state.li=0;loadLib();state.mode='lib';newCard();},
   prev:()=>{const l=libList();state.li=(state.li-1+l.length)%l.length;loadLib();newCard();},
   next:()=>{const l=libList();state.li=(state.li+1)%l.length;loadLib();newCard();},
   'lib-rnd':b=>fire(b,out(),()=>{const l=libList();state.li=Math.floor(Math.random()*l.length);loadLib();newCard();}),
+  mood:b=>{state.mood=b.dataset.v||null;regen();newCard();},
   ggenre:b=>{state.genre=b.dataset.v;regen();newCard();},
   roll:b=>fire(b,out(),()=>{state.seed=Math.floor(Math.random()*MAXSEED);regen();newCard();}),
   mut:()=>{state.seed=(state.seed+1)%MAXSEED;state.pat=mutate(state.pat,state.locked,state.seed);state.pat.id=mkCode(curGi(),state.seed);newCard();},
@@ -1777,7 +1826,7 @@ document.addEventListener('input',e=>{
 $('#seed').addEventListener('change',e=>{
   const p=parseCode(e.target.value);
   if(!p){toast(t('bad_seed'));e.target.value=mkCode(curGi(),state.seed);return;}
-  state.genre=GENRES[p.gi];state.seed=p.seed%MAXSEED;regen();newCard();
+  state.genre=GENRES[p.gi];state.seed=p.seed%MAXSEED;state.mood=p.mood;regen();newCard();
 });
 $('#seed').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur();});
 document.addEventListener('keydown',e=>{
@@ -2106,7 +2155,6 @@ function runBoot(){const q=new URLSearchParams(location.search).get('bv');const 
 applySkin(skin,false);
 $('.mark').innerHTML=dotSvg(MARK,4,1.7);$('.wm').innerHTML=dotLines(BRAND,2,.85,'nm');
 $('#btBrand').innerHTML=dotSvg(MARK,4,1.7,'m')+dotLines(BRAND,2,.85,'n');
-{const q=new URLSearchParams(location.search).get('g');if(q&&DNA[q]){state.genre=q;state.mode='gen';}if(q)history.replaceState(null,'',location.pathname);}
 buildUI();applyStatic();
 if(state.mode==='gen'){$('#p-lib').hidden=true;$('#p-gen').hidden=false;regen();}else loadLib();
 state.cardNo=state.count;
@@ -2114,16 +2162,6 @@ const setStk=()=>{const s=$('.stick');if(s)document.documentElement.style.setPro
 addEventListener('resize',setStk);addEventListener('load',setStk);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(setStk);
 show(state.mode);setStk();svStore();runBoot();
 window.__SC={gen,fromLib,mutate,DNA,LIB,GENRES,asText,state,mkCode,parseCode};
-
-/* ---- companion link: jump between Producer / Sequential / Patch with genre and mood in the URL ---- */
-const LK={PC2SC:{tech:'TECHNO',techno:'TECHNO',hard:'TECHNO',acid:'TECHNO',house:'HOUSE',mini:'HOUSE',dub:'DUB',amb:'AMBIENT',drone:'AMBIENT',elec:'ELECTRO',idm:'IDM',dnb:'DNB',trance:'TRANCE',psy:'TRANCE',synth:'SYNTHWAVE',vapor:'SYNTHWAVE',breaks:'BREAKS',jungle:'JUNGLE',ukg:'UKG',dubstep:'DUBSTEP',ebm:'EBM',dark:'EBM',italo:'DISCO',foot:'FOOTWORK'},SC2PC:{TECHNO:'techno',HOUSE:'house',DNB:'dnb',UKG:'ukg',TRAP:'boom',ELECTRO:'elec',AMBIENT:'amb',DUB:'dub',FOOTWORK:'foot',BREAKS:'breaks',TRANCE:'trance',SYNTHWAVE:'synth',DUBSTEP:'dubstep',JUNGLE:'jungle',DISCO:'italo',GABBER:'hard',EBM:'ebm',AMAPIANO:'house',IDM:'idm'},PCM:{lofi:['warm','keys'],tech:['aggr','bass'],amb:['calm','pad'],dub:['dreamy','pad'],elec:['dry','bass'],idm:['evolve','pluck'],trip:['dark','keys'],dnb:['dirty','bass'],acid:['dirty','bass'],dark:['dark','pad'],mini:['dry','pluck'],drone:['dark','drone'],house:['warm','keys'],techno:['dark','bass'],hard:['aggr','bass'],trance:['bright','lead'],psy:['evolve','lead'],synth:['bright','pad'],vapor:['dreamy','pad'],breaks:['dirty','bass'],jungle:['dirty','bass'],ukg:['warm','bass'],dubstep:['dirty','bass'],boom:['warm','keys'],foot:['dry','bass'],ebm:['dirty','bass'],down:['warm','pad'],italo:['bright','lead']},SCX:{TRAP:['dark','bass'],LATIN:['warm','keys'],KRAUT:['evolve','lead'],AFRO:['warm','keys'],DRILL:['dark','bass'],REGGAETON:['dry','bass'],JERSEY:['dirty','bass'],DANCEHALL:['dry','bass']},
-  apps:[['pc','PRODUCER','/producer-companion/'],['sc','SEQUENTIAL','/sequential-companion/'],['pt','PATCH','/patch-companion/']],me:'sc'};
-const lkCtx=t=>{let g=state.genre;if(g==='ANY'&&state.pat&&state.pat.genre)g=state.pat.genre;const o={};if(state.pat&&state.pat.bpm)o.bpm=state.pat.bpm;if(t==='pc'&&LK.SC2PC[g])o.g=g;if(t==='pt'){const pc=LK.SC2PC[g],m=(pc&&LK.PCM[pc])||LK.SCX[g];if(m){o.mood=m[0];o.type=m[1];}}return o;};
-const lkUrl=t=>{const a=LK.apps.find(x=>x[0]===t),q=new URLSearchParams(lkCtx(t)).toString();return (location.protocol==='file:'?'..':location.origin)+a[2]+(q?'?'+q:'');};
-window.__lkUrl=lkUrl;
-(function(){const el=document.getElementById('lkRow');if(!el)return;el.innerHTML=LK.apps.map(a=>a[0]===LK.me?'<b>'+a[1]+'</b>':'<a href="'+a[2]+'" data-lk="'+a[0]+'">'+a[1]+'</a>').join(' · ');
-  document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[data-lk]');if(!a)return;e.preventDefault();location.href=lkUrl(a.dataset.lk);});})();
-
 })();
 
 </script>
